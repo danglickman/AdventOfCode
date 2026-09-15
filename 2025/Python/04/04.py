@@ -7,7 +7,7 @@ pad_row = (len(data)+2) * "."
 padded = [pad_row] + ['.' + row + "." for row in data] + [pad_row]
 padded = [list(row) for row in padded]
 
-p1 = 0
+result = 0
 done = False
 while not done:
     done = True
@@ -23,9 +23,10 @@ while not done:
                     if padded[i + dx][j + dy] == '@':
                         adj_count += 1
             if adj_count < 4:
-                p1 += 1
+                result += 1
+                ## comment next 2 lines for part 1
                 padded[i][j]= '.'
                 done = False
 
 # print('\n'.join(''"".join(row) for row in padded))
-print("Part 1:", p1)
+print("Solution:", result)

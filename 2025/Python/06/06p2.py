@@ -12,8 +12,6 @@ for i in range(len(data[0])-1, -1, -1):
         if data[j][i].isdigit():
             num *= 10
             num += int(data[j][i])
-        elif data[j][i]==' ':
-            pass
     if num != 0:
         col.append(num)
         num = 0
