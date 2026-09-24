@@ -1,5 +1,13 @@
+from enum import Enum
+
+class IC_SIGS(Enum):
+    IN = 1
+    OUT = 2
+    TERM = 3
+
 class IntCode(object):
-    def __init__(self, program, input_function = input, output_function = print):
+    def __init__(self, program, input_function = input, output_function = print,
+                 on_exit = lambda: None):
         self.program = program
         self.ip = 0
         self.mem = self.program.copy()
@@ -17,7 +25,8 @@ class IntCode(object):
         self.args = [0,0,0]
         self.input_function = input_function
         self.output_function = output_function
-
+        self.on_exit = on_exit
+        self.io_gen = self._run()
 
     def reset_memory(self):
         self.ip = 0
@@ -35,13 +44,36 @@ class IntCode(object):
                 return param
         return None
 
-    def run(self):
+    def run(self, io=None):
+        val = None
+        if io is not None:
+            val = io
+        while True:
+            sig, data = self.io_gen.send(val)
+            val = None
+            match sig:
+                case IC_SIGS.OUT:
+                    if self.output_function:
+                        self.output_function(data)
+                    else:
+                        return data
+                case IC_SIGS.IN:
+                    if self.input_function:
+                        val = self.input_function()
+                    else:
+                        return sig
+                case IC_SIGS.TERM:
+                    return None
+
+    def _run(self):
         while True:
             # print("ip", self.ip, ", mem", self.mem[self.ip: self.ip + 4])
             modes, op_code = divmod(self.mem[self.ip],100)
             # print("modes:", modes, "op_code:", op_code)
             if op_code == 99:
                 # print("FINAL STATE", self.mem)
+                # self.on_exit()
+                yield (IC_SIGS.TERM, None)
                 break
             nargs = self.arity[op_code]
             ip_inc = nargs + 1
@@ -61,10 +93,10 @@ class IntCode(object):
                     self.mem[self.mem[self.ip + 3]] = self.args[0] * self.args[1]
                     self.ip += 4
                 case 3:
-                    self.mem[self.mem[self.ip+1]] = int(self.input_function())
+                    self.mem[self.mem[self.ip + 1]] = yield (IC_SIGS.IN, None)
                     self.ip += 2
                 case 4:
-                    self.output_function(self.args[0])
+                    yield (IC_SIGS.OUT, self.args[0])
                     self.ip += 2
                 case 5:
                     if self.args[0] != 0:
